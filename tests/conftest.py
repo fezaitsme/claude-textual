@@ -17,7 +17,7 @@ import pytest
 
 
 @pytest.fixture
-def fake_world(tmp_path: Path) -> Path:
+def fake_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     proj = tmp_path / "proj"
     (home / ".claude" / "skills").mkdir(parents=True)
@@ -25,4 +25,6 @@ def fake_world(tmp_path: Path) -> Path:
     (home / ".claude" / "plugins" / "cache").mkdir(parents=True)
     (proj / ".claude" / "skills").mkdir(parents=True)
     (proj / ".claude" / "agents").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(proj)
     return tmp_path
