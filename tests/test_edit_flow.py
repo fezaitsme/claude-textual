@@ -56,6 +56,35 @@ async def test_e_notifies_when_editor_unset(world, monkeypatch):
         assert pilot.app.is_running
 
 
+async def test_e_handles_multi_word_editor(world, monkeypatch):
+    monkeypatch.setenv("EDITOR", "code --wait")
+    captured: list[list[str]] = []
+
+    def fake_subprocess_run(argv, **kwargs):
+        captured.append(list(argv))
+
+        class R:
+            returncode = 0
+
+        return R()
+
+    import contextlib
+
+    import claude_textual.app as app_mod
+
+    monkeypatch.setattr(app_mod.subprocess, "run", fake_subprocess_run)
+    monkeypatch.setattr(ClaudeTextualApp, "suspend", lambda self: contextlib.nullcontext())
+
+    async with ClaudeTextualApp().run_test() as pilot:
+        await pilot.app.workers.wait_for_complete()
+        await pilot.press("e")
+        await pilot.pause()
+
+    assert captured, "expected subprocess.run to be called"
+    assert captured[0][:2] == ["code", "--wait"]
+    assert captured[0][-1].endswith("/SKILL.md")
+
+
 async def test_e_does_nothing_for_plugins_tab(world, monkeypatch):
     monkeypatch.setenv("EDITOR", "true")
     called: list = []

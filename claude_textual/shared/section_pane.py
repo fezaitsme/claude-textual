@@ -105,7 +105,7 @@ class SectionPane(Widget):
         worker = self._discover_blocking()
         try:
             result = await worker.wait()
-        except WorkerCancelled, WorkerFailed:
+        except (WorkerCancelled, WorkerFailed):  # fmt: skip
             # A later load()/reload() superseded this one (exclusive=True).
             # The newer call will repopulate the list; do nothing.
             return
@@ -161,23 +161,26 @@ class SectionPane(Widget):
 
     def action_cursor_top(self) -> None:
         lv = self.query_one(".pane-list", ListView)
-        if self._items:
+        if self._filtered_items():
             lv.index = 0
 
     def action_cursor_bottom(self) -> None:
         lv = self.query_one(".pane-list", ListView)
-        if self._items:
-            lv.index = len(self._items) - 1
+        items = self._filtered_items()
+        if items:
+            lv.index = len(items) - 1
 
     def action_cursor_half_page_down(self) -> None:
         lv = self.query_one(".pane-list", ListView)
-        if lv.index is None or not self._items:
+        items = self._filtered_items()
+        if lv.index is None or not items:
             return
-        lv.index = min(len(self._items) - 1, lv.index + max(1, self.size.height // 2))
+        lv.index = min(len(items) - 1, lv.index + max(1, self.size.height // 2))
 
     def action_cursor_half_page_up(self) -> None:
         lv = self.query_one(".pane-list", ListView)
-        if lv.index is None or not self._items:
+        items = self._filtered_items()
+        if lv.index is None or not items:
             return
         lv.index = max(0, lv.index - max(1, self.size.height // 2))
 

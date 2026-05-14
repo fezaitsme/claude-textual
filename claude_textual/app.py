@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -101,11 +102,11 @@ class ClaudeTextualApp(App):
     def _run_editor(self, editor: str, target: Path) -> int:
         """Suspend the TUI, run the editor, return its exit code.
 
-        Extracted so tests can mock the editor invocation without touching
-        Textual's suspend mechanics.
+        Splits $EDITOR via shlex so "code --wait" or "emacs -nw" work.
         """
+        argv = shlex.split(editor) + [str(target)]
         with self.suspend():
-            result = subprocess.run([editor, str(target)])
+            result = subprocess.run(argv)
         return result.returncode
 
     async def action_edit_item(self) -> None:
