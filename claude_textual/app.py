@@ -10,6 +10,7 @@ from typing import Any
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
+from textual.css.query import NoMatches
 from textual.widgets import Footer, Header, ListView, TabbedContent, TabPane, Tabs
 
 from claude_textual.shared.help_modal import HelpModal
@@ -71,7 +72,7 @@ class ClaudeTextualApp(App):
             return None
         try:
             return self.query_one(f"#pane-{tab_id}", SectionPane)
-        except Exception:
+        except NoMatches:
             return None
 
     async def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
