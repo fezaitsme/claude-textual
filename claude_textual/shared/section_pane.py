@@ -123,6 +123,8 @@ class SectionPane(Widget):
             return
         body = self.query_one("#detail-body", Static)
         body.update(self._section.render_detail(item))
+        scroll = self.query_one(".pane-detail", VerticalScroll)
+        scroll.scroll_to(0, 0, animate=False, immediate=True)
 
     async def _refresh_list_widget(self) -> None:
         lv = self.query_one(".pane-list", ListView)

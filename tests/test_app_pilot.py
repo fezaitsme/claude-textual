@@ -5,7 +5,7 @@ from typing import cast
 
 import pytest
 from textual.containers import VerticalScroll
-from textual.widgets import ListView
+from textual.widgets import ListView, Tabs
 
 from claude_textual.app import ClaudeTextualApp
 from claude_textual.shared import paths
@@ -92,6 +92,94 @@ async def test_j_in_detail_scrolls_content_not_list(fake_world_with_skill):
         await pilot.press("j")
         await pilot.pause()
         assert scroll.scroll_y > 0
+
+
+async def test_detail_scroll_resets_when_navigating_items(fake_world: Path, monkeypatch):
+    """When the detail pane is scrolled and the user navigates to a different
+    list item, the detail pane should scroll back to the top — even when the
+    new item's content is also tall enough to scroll."""
+    # Blank-line-separated lines so RichMarkdown renders many paragraphs.
+    long_body = "\n\n".join(f"line {i}" for i in range(200))
+    skills_dir = fake_world / "home/.claude/skills"
+    for name in ("alpha", "bravo"):
+        s = skills_dir / name
+        s.mkdir(parents=True)
+        (s / "SKILL.md").write_text(
+            f"---\nname: {name}\ndescription: {name} desc\n---\n{long_body}\n"
+        )
+    monkeypatch.setattr(paths, "user_claude_dir", lambda: fake_world / "home/.claude")
+    monkeypatch.setattr(paths, "project_claude_dir", lambda _: None)
+    monkeypatch.setattr(
+        paths,
+        "installed_plugins_json",
+        lambda: fake_world / "home/.claude/plugins/installed_plugins.json",
+    )
+    monkeypatch.setattr(paths, "claude_json_path", lambda: fake_world / "home/.claude.json")
+
+    async with ClaudeTextualApp().run_test(size=(120, 40)) as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        lv = app.query_one(".pane-list", ListView)
+        scroll = app.query_one(".pane-detail", VerticalScroll)
+        await pilot.pause()
+        # Both items now render tall content — verify the first does.
+        assert scroll.max_scroll_y > 0, (
+            f"detail must be scrollable to exercise the fix, got max_scroll_y={scroll.max_scroll_y}"
+        )
+        scroll.scroll_to(y=scroll.max_scroll_y, animate=False, immediate=True)
+        await pilot.pause()
+        scrolled_y = scroll.scroll_y
+        assert scrolled_y > 0
+        # Sanity: pre-navigation virtual_size is large enough that scroll_y
+        # would NOT clamp to 0 unless the fix actively resets it.
+        prev_max = scroll.max_scroll_y
+        # Navigate to item 1 — Highlighted fires, fix should reset scroll.
+        lv.focus()
+        await pilot.press("j")
+        await pilot.pause()
+        # New item's content is also long — confirm the new max would have
+        # allowed retaining the previous scroll position.
+        assert scroll.max_scroll_y >= min(scrolled_y, prev_max), (
+            "new content too short to prove the fix — strengthen the fixture"
+        )
+        assert scroll.scroll_y == 0, (
+            f"expected detail scroll to reset to 0 on item navigation, "
+            f"got scroll_y={scroll.scroll_y}"
+        )
+        # Sanity: body really did swap to item 1.
+        assert lv.index == 1
+
+
+async def test_list_focused_on_mount(fake_world_with_skill):
+    """The first tab's list is focused on mount so j/k work without pressing Tab."""
+    async with ClaudeTextualApp().run_test() as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert app.focused is app.query_one(".pane-list", ListView)
+
+
+async def test_tabs_not_focusable(fake_world_with_skill):
+    """The tab bar is skipped in keyboard tab order."""
+    async with ClaudeTextualApp().run_test() as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        assert app.query_one(Tabs).can_focus is False
+
+
+async def test_tab_switch_focuses_new_list(fake_world_with_skill):
+    """Switching tabs lands focus on the new pane's list, not the tab bar."""
+    async with ClaudeTextualApp().run_test() as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        await pilot.press("l")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert app.active_tab_id == "agents"
+        pane = app._active_pane()
+        assert pane is not None
+        assert app.focused is pane.query_one(".pane-list", ListView)
 
 
 async def test_hotkey_switches_tab(fake_world_with_skill):

@@ -10,7 +10,7 @@ from typing import Any
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.widgets import Footer, Header, TabbedContent, TabPane
+from textual.widgets import Footer, Header, ListView, TabbedContent, TabPane, Tabs
 
 from claude_textual.shared.help_modal import HelpModal
 from claude_textual.shared.registry import registered_sections
@@ -53,9 +53,12 @@ class ClaudeTextualApp(App):
         yield Footer()
 
     async def on_mount(self) -> None:
+        # Skip the tab bar in keyboard tab order — tabs switch via h/l and 1-9.
+        self.query_one(Tabs).can_focus = False
         pane = self._active_pane()
         if pane is not None:
             await pane.load()
+            pane.query_one(".pane-list", ListView).focus()
 
     @property
     def active_tab_id(self) -> str | None:
@@ -75,6 +78,7 @@ class ClaudeTextualApp(App):
         pane = self._active_pane()
         if pane is not None:
             await pane.load()
+            pane.query_one(".pane-list", ListView).focus()
 
     def _switch_to_tab(self, tabs: TabbedContent, new_id: str) -> None:
         # Clear focus before swapping panes. If a widget inside the current

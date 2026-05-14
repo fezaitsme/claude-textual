@@ -5,7 +5,7 @@ description = "A Textual TUI for inspecting Claude Code's local state"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "textual[syntax]>=8.2.6",
+    "textual[syntax]>=8.2.5",
     "textual-dev>=1.8.0",
     "pyyaml>=6.0",
     "rich>=13",
