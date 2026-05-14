@@ -56,3 +56,23 @@ async def test_pane_reload_refreshes_items(fake_world_with_skill):
         await pane.reload()
         await pilot.pause()
         assert pane.item_count == 2
+
+
+async def test_enter_focuses_detail_pane(fake_world_with_skill):
+    from textual.containers import VerticalScroll
+    from textual.widgets import ListView
+
+    async with _Harness().run_test() as pilot:
+        pane = pilot.app.query_one("#pane", SectionPane)
+        await pane.load()
+        await pilot.pause()
+        pane.query_one(".pane-list", ListView).focus()
+        await pilot.pause()
+        await pilot.press("enter")
+        await pilot.pause()
+        focused = pilot.app.focused
+        assert focused is not None
+        assert any(
+            isinstance(w, VerticalScroll) and "pane-detail" in w.classes
+            for w in [focused, *focused.ancestors]
+        )

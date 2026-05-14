@@ -180,3 +180,8 @@ class SectionPane(Widget):
         if lv.index is None or not self._items:
             return
         lv.index = max(0, lv.index - max(1, self.size.height // 2))
+
+    def on_list_view_selected(self, message: ListView.Selected) -> None:
+        """Enter on the list focuses the detail pane (which is scrollable)."""
+        scroll = self.query_one(".pane-detail", VerticalScroll)
+        scroll.focus()
