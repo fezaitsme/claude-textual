@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from claude_textual.shared.registry import registered_sections
-from claude_textual.shared.section import Item, Section
+from claude_textual.shared.section import Item
 
 
 def test_registry_picks_up_skills_section():
