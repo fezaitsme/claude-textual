@@ -4,7 +4,7 @@ from claude_textual.sections.agents import SECTION
 
 
 def test_section_identity():
-    assert SECTION.name == "Agents"
+    assert SECTION.name == "Agents(2)"
     assert SECTION.tab_id == "agents"
     assert SECTION.hotkey == "2"
 

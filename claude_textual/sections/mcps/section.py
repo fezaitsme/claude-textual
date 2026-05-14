@@ -13,7 +13,7 @@ from claude_textual.shared.section import ErrorItem, Item
 
 
 class McpsSection:
-    name = "MCPs"
+    name = "MCPs(4)"
     tab_id = "mcps"
     hotkey = "4"
 

@@ -11,7 +11,7 @@ from claude_textual.shared.section import Scope
 
 
 def test_section_identity():
-    assert SECTION.name == "MCPs"
+    assert SECTION.name == "MCPs(4)"
     assert SECTION.hotkey == "4"
 
 

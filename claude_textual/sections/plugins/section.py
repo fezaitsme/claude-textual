@@ -13,7 +13,7 @@ from claude_textual.shared.section import ErrorItem, Item
 
 
 class PluginsSection:
-    name = "Plugins"
+    name = "Plugins(3)"
     tab_id = "plugins"
     hotkey = "3"
 

@@ -8,7 +8,7 @@ from claude_textual.shared.section import ErrorItem, Scope
 
 
 def test_section_identity():
-    assert SECTION.name == "Skills"
+    assert SECTION.name == "Skills(1)"
     assert SECTION.tab_id == "skills"
     assert SECTION.hotkey == "1"
 

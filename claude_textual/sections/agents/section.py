@@ -23,7 +23,7 @@ def format_fm_value(v: object) -> str:
 
 
 class AgentsSection:
-    name = "Agents"
+    name = "Agents(2)"
     tab_id = "agents"
     hotkey = "2"
 

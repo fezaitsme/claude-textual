@@ -7,7 +7,7 @@ from claude_textual.sections.plugins.model import Plugin
 
 
 def test_section_identity():
-    assert SECTION.name == "Plugins"
+    assert SECTION.name == "Plugins(3)"
     assert SECTION.hotkey == "3"
 
 

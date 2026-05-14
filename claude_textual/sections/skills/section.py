@@ -17,7 +17,7 @@ from claude_textual.shared.section import ErrorItem, Item
 
 
 class SkillsSection:
-    name = "Skills"
+    name = "Skills(1)"
     tab_id = "skills"
     hotkey = "1"
 
