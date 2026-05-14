@@ -236,3 +236,18 @@ async def test_tab_switch_works_when_detail_focused(fake_world_with_skill):
         await pilot.press("l")
         await pilot.pause()
         assert app.active_tab_id == "agents"
+
+
+async def test_hotkey_focuses_new_list(fake_world_with_skill):
+    """Numeric tab hotkeys should land focus on the new tab's list, mirroring
+    the h/l behavior tested above."""
+    async with ClaudeTextualApp().run_test() as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        await pilot.press("2")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert app.active_tab_id == "agents"
+        pane = app._active_pane()
+        assert pane is not None
+        assert app.focused is pane.query_one(".pane-list", ListView)
