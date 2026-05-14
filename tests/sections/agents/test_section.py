@@ -23,7 +23,7 @@ def test_agents_render_detail():
         scope=Scope.GLOBAL,
         source_path=Path("/tmp/agents/example.md"),
         description="example agent description",
-        frontmatter={},
+        frontmatter={"description": "example agent description"},
         body="# Example\nbody text",
     )
     rendered = AgentsSection().render_detail(agent)
