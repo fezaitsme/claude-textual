@@ -1046,6 +1046,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from rich.console import RenderableType
+from rich.rule import Rule
 
 from claude_textual.sections.skills.discovery import load_skills
 from claude_textual.sections.skills.model import Skill
@@ -1071,9 +1072,7 @@ class SkillsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(
-                traceback.format_exception(type(item.error), item.error, None)
-            )
+            tb = "".join(traceback.format_exception(item.error))
             return stack(
                 KeyValueDetail(
                     {
@@ -1093,7 +1092,7 @@ class SkillsSection:
         ).render()
         # The body is returned as a string here; the SectionPane wraps it in a
         # MarkdownDetail widget when mounting.
-        return stack(header, "─" * 60, item.body)
+        return stack(header, Rule(), item.body)
 
     def edit_path(self, item: Item) -> Path | None:
         return item.source_path
@@ -1834,6 +1833,7 @@ from pathlib import Path
 from typing import Sequence
 
 from rich.console import RenderableType
+from rich.rule import Rule
 
 from claude_textual.sections.agents.discovery import load_agents
 from claude_textual.sections.agents.model import Agent
@@ -1857,9 +1857,7 @@ class AgentsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(
-                traceback.format_exception(type(item.error), item.error, None)
-            )
+            tb = "".join(traceback.format_exception(item.error))
             return stack(
                 KeyValueDetail(
                     {"Error": type(item.error).__name__, "Path": str(item.source_path)}
@@ -1874,7 +1872,7 @@ class AgentsSection:
                 "path": str(item.source_path),
             }
         ).render()
-        return stack(header, "─" * 60, item.body)
+        return stack(header, Rule(), item.body)
 
     def edit_path(self, item: Item) -> Path | None:
         return item.source_path
@@ -2177,9 +2175,7 @@ class PluginsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(
-                traceback.format_exception(type(item.error), item.error, None)
-            )
+            tb = "".join(traceback.format_exception(item.error))
             return stack(
                 KeyValueDetail(
                     {"Error": type(item.error).__name__, "Path": str(item.source_path)}
@@ -2499,9 +2495,7 @@ class McpsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(
-                traceback.format_exception(type(item.error), item.error, None)
-            )
+            tb = "".join(traceback.format_exception(item.error))
             return stack(
                 KeyValueDetail(
                     {"Error": type(item.error).__name__, "Path": str(item.source_path)}

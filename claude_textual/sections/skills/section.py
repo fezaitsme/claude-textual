@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from rich.console import RenderableType
+from rich.rule import Rule
 
 from claude_textual.sections.skills.discovery import load_skills
 from claude_textual.sections.skills.model import Skill
@@ -32,7 +33,7 @@ class SkillsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(traceback.format_exception(type(item.error), item.error, None))
+            tb = "".join(traceback.format_exception(item.error))
             return stack(
                 KeyValueDetail(
                     {
@@ -51,7 +52,7 @@ class SkillsSection:
             }
         ).render()
         # Body returned as a string here; SectionPane wraps it in MarkdownDetail when mounting.
-        return stack(header, "─" * 60, item.body)
+        return stack(header, Rule(), item.body)
 
     def edit_path(self, item: Item) -> Path | None:
         return item.source_path
