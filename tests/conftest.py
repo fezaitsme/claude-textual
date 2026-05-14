@@ -7,6 +7,9 @@
       home/.claude.json
       proj/.claude/{skills,agents}
       proj/.mcp.json
+
+It also isolates `$HOME` and the working directory to the tmp tree, so code
+that reads `os.environ["HOME"]` or calls `Path.cwd()` lands inside it.
 """
 
 from __future__ import annotations
