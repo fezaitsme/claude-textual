@@ -6,9 +6,27 @@
 
 **Architecture:** Vertical-slice layout. Each "section" is a self-contained folder under `claude_textual/sections/` that exports a `SECTION` constant conforming to the `Section` protocol. `app.py` auto-discovers sections at startup. A single generic `SectionPane` widget hosts any section in a `TabbedContent` tab.
 
-**Tech Stack:** Python 3.14, Textual 8.2+, PyYAML (frontmatter parsing), pytest + pytest-asyncio (pilot tests).
+**Tech Stack:** Python 3.14, Textual 8.2+, PyYAML (frontmatter parsing), pytest + pytest-asyncio (pilot tests), ruff (lint + format), pyright (type check), poethepoet (task runner).
 
 **Spec:** `docs/superpowers/specs/2026-05-14-claude-textual-design.md`
+
+---
+
+## Quality gate (applies to every task)
+
+Every task must end green. Before each `git commit` block in this plan, run:
+
+```bash
+uv run poe check
+```
+
+This runs `lint`, `format`, and `typecheck` in sequence. If anything fails,
+fix the issue, then re-stage and re-run. `format` may modify files — that's
+fine; just `git add` again after it runs. **Do not commit a task whose
+`uv run poe check` does not pass.**
+
+The bash blocks below show this explicitly for Task 2 (the canonical
+example). Later tasks omit it for readability — the rule still applies.
 
 ---
 
@@ -73,7 +91,7 @@ Conventions used throughout this plan:
 - Create: `tests/__init__.py`
 - Create: `tests/conftest.py`
 
-- [ ] **Step 1: Add dependencies to `pyproject.toml`**
+- [ ] **Step 1: Add dependencies and tool config to `pyproject.toml`**
 
 Replace the contents of `pyproject.toml` with:
 
@@ -94,11 +112,35 @@ dependencies = [
 dev = [
     "pytest>=9.0.3",
     "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+    "pyright>=1.1.380",
+    "poethepoet>=0.29",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pyright]
+include = ["claude_textual", "tests"]
+pythonVersion = "3.14"
+typeCheckingMode = "basic"
+reportMissingImports = true
+reportMissingTypeStubs = false
+
+[tool.poe.tasks]
+lint = "ruff check ."
+lint-fix = "ruff check --fix ."
+format = "ruff format ."
+typecheck = "pyright"
+check = ["lint", "format", "typecheck"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["claude_textual"]
@@ -111,7 +153,7 @@ build-backend = "hatchling.build"
 - [ ] **Step 2: Sync the environment**
 
 Run: `uv sync`
-Expected: installs pyyaml and pytest-asyncio; no errors.
+Expected: installs pyyaml, pytest-asyncio, ruff, pyright, poethepoet; no errors.
 
 - [ ] **Step 3: Create package skeleton**
 
@@ -159,11 +201,22 @@ def fake_world(tmp_path: Path) -> Path:
 Run: `uv run pytest -q`
 Expected: `no tests ran` (exit 5 is acceptable here); no import errors.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Smoke test the quality gate**
+
+Run: `uv run poe check`
+Expected:
+- `lint` passes (empty package, nothing to flag)
+- `format` reformats nothing (or formats a couple of files; both fine)
+- `typecheck` reports `0 errors, 0 warnings, 0 informations` (or no Python files yet to check — both acceptable)
+
+If any step fails: fix the issue (e.g. ruff config typo, pyright missing — `uv sync` again) before moving on. This is the test that the dev loop itself works.
+
+- [ ] **Step 7: Commit**
 
 ```bash
+uv run poe check
 git add pyproject.toml uv.lock claude_textual tests
-git commit -m "chore: scaffold package layout and pytest config"
+git commit -m "chore: scaffold package layout, pytest config, and ruff/pyright/poe tasks"
 ```
 
 ---
@@ -282,12 +335,24 @@ class Section(Protocol):
 Run: `uv run pytest tests/shared/test_item.py -v`
 Expected: 2 passed.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Quality gate**
+
+Run: `uv run poe check`
+Expected:
+- `lint`: PASS
+- `format`: may reformat your files — that's expected; the formatted code is what gets committed in step 6
+- `typecheck`: 0 errors
+
+If anything fails: fix the issue (re-running `lint-fix` for auto-fixable lint issues is fine) and re-run until clean.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add claude_textual/shared/section.py tests/shared/__init__.py tests/shared/test_item.py
 git commit -m "feat(shared): add Scope, Item, ErrorItem, Section protocol"
 ```
+
+*(Every task in this plan ends with this same `uv run poe check` → `git add` → `git commit` cadence. Later tasks omit the explicit "Quality gate" step for readability — keep running `uv run poe check` before each commit regardless.)*
 
 ---
 
