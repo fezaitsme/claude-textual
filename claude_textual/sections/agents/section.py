@@ -14,7 +14,7 @@ from claude_textual.shared.detail_widgets import KeyValueDetail, render_error_it
 from claude_textual.shared.section import ErrorItem, Item
 
 
-def _format_fm_value(v: object) -> str:
+def format_fm_value(v: object) -> str:
     if isinstance(v, str):
         return v
     if isinstance(v, list) and all(not isinstance(x, (list, dict)) for x in v):
