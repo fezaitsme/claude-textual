@@ -33,3 +33,32 @@ def test_agents_render_detail():
     assert "example agent description" in text
     assert "/tmp/agents/example.md" in text
     assert "body text" in text
+
+
+def test_format_fm_value_str_passes_through():
+    from claude_textual.sections.agents.section import _format_fm_value
+
+    assert _format_fm_value("opus") == "opus"
+
+
+def test_format_fm_value_list_of_scalars_joins_with_comma():
+    from claude_textual.sections.agents.section import _format_fm_value
+
+    assert _format_fm_value(["Read", "Grep", "Glob"]) == "Read, Grep, Glob"
+
+
+def test_format_fm_value_bool_int_float_none_use_str():
+    from claude_textual.sections.agents.section import _format_fm_value
+
+    assert _format_fm_value(True) == "True"
+    assert _format_fm_value(3) == "3"
+    assert _format_fm_value(1.5) == "1.5"
+    assert _format_fm_value(None) == "None"
+
+
+def test_format_fm_value_nested_falls_back_to_str():
+    from claude_textual.sections.agents.section import _format_fm_value
+
+    assert _format_fm_value({"nested": 1}) == "{'nested': 1}"
+    # list containing a non-scalar -> fallback (NOT comma-joined)
+    assert _format_fm_value([["a", "b"]]) == "[['a', 'b']]"
