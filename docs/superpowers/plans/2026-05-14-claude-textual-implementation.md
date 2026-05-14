@@ -1835,8 +1835,8 @@ def _load_one(md: Path, scope: Scope) -> Item:
 from __future__ import annotations
 
 import traceback
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from rich.console import RenderableType
 from rich.markdown import Markdown as RichMarkdown
@@ -2103,9 +2103,18 @@ def load_plugins(installed_plugins_index: Path | None) -> Iterable[Item]:
         data = json.loads(installed_plugins_index.read_text())
     except Exception as e:
         return [ErrorItem(source_path=installed_plugins_index, error=e)]
+    if not isinstance(data, dict):
+        return []
+    plugins = data.get("plugins") or {}
+    if not isinstance(plugins, dict):
+        return []
     items: list[Item] = []
-    for plugin_key, installs in (data.get("plugins") or {}).items():
-        for install in installs or []:
+    for plugin_key, installs in plugins.items():
+        if not isinstance(installs, list):
+            continue
+        for install in installs:
+            if not isinstance(install, dict):
+                continue
             items.append(_make_plugin(plugin_key, install, installed_plugins_index))
     return items
 
@@ -2158,8 +2167,8 @@ def _count_contributions(install_path: Path) -> dict[str, int]:
 from __future__ import annotations
 
 import traceback
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from rich.console import RenderableType
 
@@ -2433,12 +2442,7 @@ def _load_user_scope(claude_json: Path) -> list[Item]:
         data = json.loads(claude_json.read_text())
     except Exception as e:
         return [ErrorItem(source_path=claude_json, error=e)]
-    servers = data.get("mcpServers") or {}
-    disabled = set(data.get("disabledMcpjsonServers") or [])
-    return [
-        _mk(name, spec, claude_json, Scope.USER, disabled)
-        for name, spec in servers.items()
-    ]
+    return _extract_servers(data, claude_json, Scope.USER)
 
 
 def _load_project_mcp_json(project_dir: Path) -> list[Item]:
@@ -2449,11 +2453,23 @@ def _load_project_mcp_json(project_dir: Path) -> list[Item]:
         data = json.loads(p.read_text())
     except Exception as e:
         return [ErrorItem(source_path=p, error=e)]
+    return _extract_servers(data, p, Scope.LOCAL)
+
+
+def _extract_servers(data: object, source: Path, scope: Scope) -> list[Item]:
+    if not isinstance(data, dict):
+        return []
     servers = data.get("mcpServers") or {}
-    disabled = set(data.get("disabledMcpjsonServers") or [])
-    return [
-        _mk(name, spec, p, Scope.LOCAL, disabled) for name, spec in servers.items()
-    ]
+    if not isinstance(servers, dict):
+        return []
+    raw_disabled = data.get("disabledMcpjsonServers") or []
+    disabled = set(raw_disabled) if isinstance(raw_disabled, list) else set()
+    items: list[Item] = []
+    for name, spec in servers.items():
+        if not isinstance(spec, dict):
+            continue
+        items.append(_mk(name, spec, source, scope, disabled))
+    return items
 
 
 def _mk(name: str, spec: dict, source: Path, scope: Scope, disabled: set) -> Mcp:
@@ -2475,8 +2491,8 @@ def _mk(name: str, spec: dict, source: Path, scope: Scope, disabled: set) -> Mcp
 from __future__ import annotations
 
 import traceback
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from rich.console import RenderableType
 
