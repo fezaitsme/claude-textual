@@ -38,6 +38,7 @@ reportMissingImports = true
 reportMissingTypeStubs = false
 venvPath = "."
 venv = ".venv"
+extraPaths = [".venv/lib/python3.14/site-packages"]
 
 [tool.poe.tasks]
 lint = "ruff check ."
