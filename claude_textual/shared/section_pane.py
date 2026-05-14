@@ -38,6 +38,7 @@ class SectionPane(Widget):
         self._items: list[Item] = []
         self._loaded = False
         self._filter: str = ""
+        self._discovering: bool = False
 
     @property
     def section(self) -> Section:
@@ -99,16 +100,19 @@ class SectionPane(Widget):
     async def _run_discovery(self) -> None:
         from textual.worker import WorkerCancelled, WorkerFailed
 
+        self._discovering = True
         lv = self.query_one(".pane-list", ListView)
         await lv.clear()
         await lv.append(ListItem(LoadingIndicator()))
         worker = self._discover_blocking()
         try:
             result = await worker.wait()
-        except (WorkerCancelled, WorkerFailed):  # fmt: skip
+        except WorkerCancelled, WorkerFailed:
             # A later load()/reload() superseded this one (exclusive=True).
             # The newer call will repopulate the list; do nothing.
             return
+        finally:
+            self._discovering = False
         self._items = list(result)
         await lv.clear()
         for item in self._items:
@@ -117,7 +121,9 @@ class SectionPane(Widget):
             lv.index = 0
         self._loaded = True
 
-    def on_list_view_highlighted(self, message: ListView.Highlighted) -> None:
+    def on_list_view_highlighted(self, _message: ListView.Highlighted) -> None:
+        if self._discovering:
+            return
         item = self.current_item
         if item is None:
             return
