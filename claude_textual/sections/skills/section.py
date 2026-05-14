@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from rich.console import RenderableType
+from rich.markdown import Markdown as RichMarkdown
 from rich.rule import Rule
 
 from claude_textual.sections.skills.discovery import load_skills
@@ -51,8 +52,7 @@ class SkillsSection:
                 "path": str(item.source_path),
             }
         ).render()
-        # Body returned as a string here; SectionPane wraps it in MarkdownDetail when mounting.
-        return stack(header, Rule(), item.body)
+        return stack(header, Rule(), RichMarkdown(item.body))
 
     def edit_path(self, item: Item) -> Path | None:
         return item.source_path

@@ -1046,6 +1046,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from rich.console import RenderableType
+from rich.markdown import Markdown as RichMarkdown
 from rich.rule import Rule
 
 from claude_textual.sections.skills.discovery import load_skills
@@ -1090,9 +1091,7 @@ class SkillsSection:
                 "path": str(item.source_path),
             }
         ).render()
-        # The body is returned as a string here; the SectionPane wraps it in a
-        # MarkdownDetail widget when mounting.
-        return stack(header, Rule(), item.body)
+        return stack(header, Rule(), RichMarkdown(item.body))
 
     def edit_path(self, item: Item) -> Path | None:
         return item.source_path
@@ -1339,14 +1338,14 @@ Hosts any Section. Owns its item cache and triggers discovery on first load.
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
+from textual import work
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
-from textual.widgets import Input, Label, ListItem, ListView, LoadingIndicator, Static
 from textual.widget import Widget
-from textual import work
+from textual.widgets import Input, Label, ListItem, ListView, LoadingIndicator, Static
 
 from claude_textual.shared.detail_widgets import MarkdownDetail
 from claude_textual.shared.section import ErrorItem, Item, Section
@@ -1414,11 +1413,18 @@ class SectionPane(Widget):
         return list(self._section.discover())
 
     async def _run_discovery(self) -> None:
+        from textual.worker import WorkerCancelled, WorkerFailed
+
         lv = self.query_one(".pane-list", ListView)
         await lv.clear()
         await lv.append(ListItem(LoadingIndicator()))
         worker = self._discover_blocking()
-        result = await worker.wait()
+        try:
+            result = await worker.wait()
+        except (WorkerCancelled, WorkerFailed):
+            # A later load()/reload() superseded this one (exclusive=True).
+            # The newer call will repopulate the list; do nothing.
+            return
         self._items = list(result)
         await lv.clear()
         for item in self._items:
@@ -1833,6 +1839,7 @@ from pathlib import Path
 from typing import Sequence
 
 from rich.console import RenderableType
+from rich.markdown import Markdown as RichMarkdown
 from rich.rule import Rule
 
 from claude_textual.sections.agents.discovery import load_agents
@@ -1872,7 +1879,7 @@ class AgentsSection:
                 "path": str(item.source_path),
             }
         ).render()
-        return stack(header, Rule(), item.body)
+        return stack(header, Rule(), RichMarkdown(item.body))
 
     def edit_path(self, item: Item) -> Path | None:
         return item.source_path

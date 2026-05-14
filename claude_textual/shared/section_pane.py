@@ -80,11 +80,18 @@ class SectionPane(Widget):
         return list(self._section.discover())
 
     async def _run_discovery(self) -> None:
+        from textual.worker import WorkerCancelled, WorkerFailed
+
         lv = self.query_one(".pane-list", ListView)
         await lv.clear()
         await lv.append(ListItem(LoadingIndicator()))
         worker = self._discover_blocking()
-        result = await worker.wait()
+        try:
+            result = await worker.wait()
+        except WorkerCancelled, WorkerFailed:
+            # A later load()/reload() superseded this one (exclusive=True).
+            # The newer call will repopulate the list; do nothing.
+            return
         self._items = list(result)
         await lv.clear()
         for item in self._items:

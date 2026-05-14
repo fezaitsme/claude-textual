@@ -39,3 +39,20 @@ async def test_pane_loads_and_displays_first_item(fake_world_with_skill):
         await pilot.pause()
         assert pane.item_count == 1
         assert pane.highlighted_name == "example"
+
+
+async def test_pane_reload_refreshes_items(fake_world_with_skill):
+    async with _Harness().run_test() as pilot:
+        pane = pilot.app.query_one("#pane", SectionPane)
+        await pane.load()
+        await pilot.pause()
+        assert pane.item_count == 1
+
+        # Add another skill on disk
+        extra = fake_world_with_skill / "home/.claude/skills/extra"
+        extra.mkdir(parents=True)
+        (extra / "SKILL.md").write_text("---\nname: extra\ndescription: extra desc\n---\nbody\n")
+
+        await pane.reload()
+        await pilot.pause()
+        assert pane.item_count == 2
