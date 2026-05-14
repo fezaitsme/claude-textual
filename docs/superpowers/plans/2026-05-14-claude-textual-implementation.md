@@ -625,7 +625,7 @@ def test_load_skills_finds_global_and_local(fake_world: Path):
     assert by_name["graphify"].description == "global desc"
 
 
-def test_load_skills_finds_plugin_skills(fake_world: Path, tmp_path: Path):
+def test_load_skills_finds_plugin_skills(fake_world: Path):
     home = fake_world / "home"
     plug = home / ".claude/plugins/cache/m/sp/1.0.0"
     _write_skill(plug / "skills/brainstorming", "brainstorming", "plugin desc")
@@ -677,6 +677,38 @@ def test_load_skills_tolerates_missing_directories(tmp_path: Path):
         )
     )
     assert items == []
+
+
+def test_load_skills_tolerates_non_dict_plugin_index(fake_world: Path):
+    home = fake_world / "home"
+    index = home / ".claude/plugins/installed_plugins.json"
+    index.write_text("[1, 2, 3]")  # valid JSON but not a dict
+    items = list(
+        load_skills(
+            user_claude=None,
+            project_claude=None,
+            installed_plugins_index=index,
+        )
+    )
+    assert items == []
+
+
+def test_load_skills_falls_back_to_dir_name_when_frontmatter_lacks_name(fake_world: Path):
+    home = fake_world / "home"
+    skill_dir = home / ".claude/skills/nameless"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text("---\ndescription: d\n---\nbody\n")
+    items = list(
+        load_skills(
+            user_claude=home / ".claude",
+            project_claude=None,
+            installed_plugins_index=None,
+        )
+    )
+    from claude_textual.sections.skills.model import Skill
+
+    skills = [i for i in items if isinstance(i, Skill)]
+    assert any(s.name == "nameless" for s in skills)
 ```
 
 - [ ] **Step 2: Run tests — expect failure**
@@ -752,8 +784,12 @@ def load_skills(
 def _scan_dir(skills_root: Path, scope: Scope) -> list[Item]:
     if not skills_root.is_dir():
         return []
+    try:
+        entries = sorted(skills_root.iterdir())
+    except OSError as e:
+        return [ErrorItem(source_path=skills_root, error=e)]
     results: list[Item] = []
-    for skill_dir in sorted(skills_root.iterdir()):
+    for skill_dir in entries:
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
             continue
@@ -768,9 +804,18 @@ def _scan_plugin_skills(index_path: Path) -> list[Item]:
         data = json.loads(index_path.read_text())
     except Exception as e:
         return [ErrorItem(source_path=index_path, error=e)]
+    if not isinstance(data, dict):
+        return []
+    plugins = data.get("plugins") or {}
+    if not isinstance(plugins, dict):
+        return []
     results: list[Item] = []
-    for _key, installs in (data.get("plugins") or {}).items():
-        for install in installs or []:
+    for _key, installs in plugins.items():
+        if not isinstance(installs, list):
+            continue
+        for install in installs:
+            if not isinstance(install, dict):
+                continue
             install_path = Path(install.get("installPath", ""))
             results.extend(_scan_dir(install_path / "skills", Scope.PLUGIN))
     return results
@@ -801,7 +846,7 @@ Create `claude_textual/sections/skills/__init__.py` with a single newline. (The 
 - [ ] **Step 6: Run tests — expect pass**
 
 Run: `uv run pytest tests/sections/skills/test_discovery.py -v`
-Expected: 4 passed.
+Expected: 6 passed.
 
 - [ ] **Step 7: Commit**
 
@@ -1743,8 +1788,12 @@ def load_agents(
 def _scan_dir(agents_root: Path, scope: Scope) -> list[Item]:
     if not agents_root.is_dir():
         return []
+    try:
+        entries = sorted(agents_root.glob("*.md"))
+    except OSError as e:
+        return [ErrorItem(source_path=agents_root, error=e)]
     results: list[Item] = []
-    for md in sorted(agents_root.glob("*.md")):
+    for md in entries:
         results.append(_load_one(md, scope))
     return results
 

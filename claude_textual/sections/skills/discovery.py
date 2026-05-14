@@ -29,8 +29,12 @@ def load_skills(
 def _scan_dir(skills_root: Path, scope: Scope) -> list[Item]:
     if not skills_root.is_dir():
         return []
+    try:
+        entries = sorted(skills_root.iterdir())
+    except OSError as e:
+        return [ErrorItem(source_path=skills_root, error=e)]
     results: list[Item] = []
-    for skill_dir in sorted(skills_root.iterdir()):
+    for skill_dir in entries:
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
             continue
@@ -45,9 +49,18 @@ def _scan_plugin_skills(index_path: Path) -> list[Item]:
         data = json.loads(index_path.read_text())
     except Exception as e:
         return [ErrorItem(source_path=index_path, error=e)]
+    if not isinstance(data, dict):
+        return []
+    plugins = data.get("plugins") or {}
+    if not isinstance(plugins, dict):
+        return []
     results: list[Item] = []
-    for _key, installs in (data.get("plugins") or {}).items():
-        for install in installs or []:
+    for _key, installs in plugins.items():
+        if not isinstance(installs, list):
+            continue
+        for install in installs:
+            if not isinstance(install, dict):
+                continue
             install_path = Path(install.get("installPath", ""))
             results.extend(_scan_dir(install_path / "skills", Scope.PLUGIN))
     return results
