@@ -39,13 +39,12 @@ class AgentsSection:
         if isinstance(item, ErrorItem):
             return render_error_item(item)
         assert isinstance(item, Agent)
-        header = KeyValueDetail(
-            {
-                "description": item.description or "",
-                "scope": item.scope.name,
-                "path": str(item.source_path),
-            }
-        ).render()
+        rows: dict[str, str] = {k: format_fm_value(v) for k, v in item.frontmatter.items()}
+        if "scope" not in rows:
+            rows["scope"] = item.scope.name
+        if "path" not in rows:
+            rows["path"] = str(item.source_path)
+        header = KeyValueDetail(rows).render()
         return stack(header, Rule(), RichMarkdown(item.body))
 
     def edit_path(self, item: Item) -> Path | None:
