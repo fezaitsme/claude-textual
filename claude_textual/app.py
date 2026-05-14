@@ -11,6 +11,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.widgets import Footer, Header, TabbedContent, TabPane
 
+from claude_textual.shared.help_modal import HelpModal
 from claude_textual.shared.registry import registered_sections
 from claude_textual.shared.section_pane import SectionPane
 
@@ -26,6 +27,7 @@ class ClaudeTextualApp(App):
         Binding("r", "refresh", "refresh"),
         Binding("slash", "filter", "filter"),
         Binding("escape", "cancel_filter", show=False),
+        Binding("question_mark", "help", "help"),
         Binding("1", "tab_by_hotkey('1')", show=False),
         Binding("2", "tab_by_hotkey('2')", show=False),
         Binding("3", "tab_by_hotkey('3')", show=False),
@@ -141,3 +143,6 @@ class ClaudeTextualApp(App):
         pane = self._active_pane()
         if pane is not None:
             await pane.cancel_filter()
+
+    def action_help(self) -> None:
+        self.push_screen(HelpModal())
