@@ -37,6 +37,7 @@ class SectionPane(Widget):
         self._section = section
         self._items: list[Item] = []
         self._loaded = False
+        self._filter: str = ""
 
     @property
     def section(self) -> Section:
@@ -47,6 +48,10 @@ class SectionPane(Widget):
         return len(self._items)
 
     @property
+    def visible_count(self) -> int:
+        return len(self._filtered_items())
+
+    @property
     def highlighted_name(self) -> str | None:
         item = self.current_item
         return item.name if item is not None else None
@@ -54,9 +59,21 @@ class SectionPane(Widget):
     @property
     def current_item(self) -> Item | None:
         lv = self.query_one(".pane-list", ListView)
-        if lv.index is None or not (0 <= lv.index < len(self._items)):
+        items = self._filtered_items()
+        if lv.index is None or not (0 <= lv.index < len(items)):
             return None
-        return self._items[lv.index]
+        return items[lv.index]
+
+    def _filtered_items(self) -> list[Item]:
+        if not self._filter:
+            return list(self._items)
+        f = self._filter.lower()
+        out: list[Item] = []
+        for it in self._items:
+            desc = getattr(it, "description", "") or ""
+            if f in it.name.lower() or f in desc.lower():
+                out.append(it)
+        return out
 
     def compose(self) -> ComposeResult:
         yield Input(placeholder="/filter", id="filter-input", classes="filter -hidden")
@@ -101,12 +118,40 @@ class SectionPane(Widget):
         self._loaded = True
 
     def on_list_view_highlighted(self, message: ListView.Highlighted) -> None:
-        idx = self.query_one(".pane-list", ListView).index
-        if idx is None or not (0 <= idx < len(self._items)):
+        item = self.current_item
+        if item is None:
             return
-        item = self._items[idx]
         body = self.query_one("#detail-body", Static)
         body.update(self._section.render_detail(item))
+
+    async def _refresh_list_widget(self) -> None:
+        lv = self.query_one(".pane-list", ListView)
+        await lv.clear()
+        for item in self._filtered_items():
+            await lv.append(ListItem(Label(f"{item.display_prefix}  {item.name}")))
+        if self.visible_count:
+            lv.index = 0
+
+    async def start_filter(self) -> None:
+        inp = self.query_one("#filter-input", Input)
+        inp.remove_class("-hidden")
+        inp.value = ""
+        inp.focus()
+
+    async def cancel_filter(self) -> None:
+        inp = self.query_one("#filter-input", Input)
+        if not inp.has_class("-hidden"):
+            inp.add_class("-hidden")
+            inp.value = ""
+            self._filter = ""
+            await self._refresh_list_widget()
+        self.query_one(".pane-list", ListView).focus()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id != "filter-input":
+            return
+        self._filter = event.value
+        self.run_worker(self._refresh_list_widget(), exclusive=True)
 
     def action_cursor_down(self) -> None:
         self.query_one(".pane-list", ListView).action_cursor_down()

@@ -24,6 +24,8 @@ class ClaudeTextualApp(App):
         Binding("h", "prev_tab", "prev tab", show=False),
         Binding("e", "edit_item", "edit"),
         Binding("r", "refresh", "refresh"),
+        Binding("slash", "filter", "filter"),
+        Binding("escape", "cancel_filter", show=False),
         Binding("1", "tab_by_hotkey('1')", show=False),
         Binding("2", "tab_by_hotkey('2')", show=False),
         Binding("3", "tab_by_hotkey('3')", show=False),
@@ -129,3 +131,13 @@ class ClaudeTextualApp(App):
         if pane is None:
             return
         await pane.reload()
+
+    async def action_filter(self) -> None:
+        pane = self._active_pane()
+        if pane is not None:
+            await pane.start_filter()
+
+    async def action_cancel_filter(self) -> None:
+        pane = self._active_pane()
+        if pane is not None:
+            await pane.cancel_filter()
