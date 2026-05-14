@@ -7,7 +7,7 @@ conform structurally to the `Section` protocol; see `Section` below.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Protocol, runtime_checkable
@@ -34,11 +34,11 @@ class Item:
         return self.scope.value
 
 
-@dataclass
+@dataclass(init=False)
 class ErrorItem(Item):
-    error: Exception = field(default_factory=Exception)
+    error: Exception
 
-    def __init__(self, source_path: Path, error: Exception):
+    def __init__(self, source_path: Path, error: Exception) -> None:
         super().__init__(name=str(source_path), scope=Scope.ERROR, source_path=source_path)
         self.error = error
 
