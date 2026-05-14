@@ -251,3 +251,18 @@ async def test_hotkey_focuses_new_list(fake_world_with_skill):
         pane = app._active_pane()
         assert pane is not None
         assert app.focused is pane.query_one(".pane-list", ListView)
+
+
+async def test_help_modal_open_and_dismiss(fake_world_with_skill):
+    """`?` opens the help modal; `escape` dismisses it."""
+    from claude_textual.shared.help_modal import HelpModal
+
+    async with ClaudeTextualApp().run_test() as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        await pilot.press("question_mark")
+        await pilot.pause()
+        assert isinstance(app.screen, HelpModal)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert not isinstance(app.screen, HelpModal)
