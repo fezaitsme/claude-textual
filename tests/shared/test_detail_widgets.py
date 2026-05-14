@@ -4,7 +4,7 @@ import io
 
 from rich.console import Console
 
-from claude_textual.shared.detail_widgets import KeyValueDetail, MarkdownDetail
+from claude_textual.shared.detail_widgets import KeyValueDetail
 
 
 def test_key_value_detail_renders_aligned_rows():
@@ -14,9 +14,3 @@ def test_key_value_detail_renders_aligned_rows():
     rendered = buf.getvalue()
     assert "description" in rendered and "foo" in rendered
     assert "path" in rendered and "/x" in rendered
-
-
-def test_markdown_detail_carries_body():
-    md = MarkdownDetail("# Title\n\nbody")
-    # The widget exposes the source via `.markdown`
-    assert "Title" in md.markdown

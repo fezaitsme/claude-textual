@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import traceback
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -9,7 +8,7 @@ from rich.console import RenderableType
 from claude_textual.sections.mcps.discovery import load_mcps
 from claude_textual.sections.mcps.model import Mcp
 from claude_textual.shared import paths
-from claude_textual.shared.detail_widgets import KeyValueDetail, stack
+from claude_textual.shared.detail_widgets import KeyValueDetail, render_error_item
 from claude_textual.shared.section import ErrorItem, Item
 
 
@@ -28,13 +27,7 @@ class McpsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(traceback.format_exception(item.error))
-            return stack(
-                KeyValueDetail(
-                    {"Error": type(item.error).__name__, "Path": str(item.source_path)}
-                ).render(),
-                tb,
-            )
+            return render_error_item(item)
         assert isinstance(item, Mcp)
         env_display = "\n".join(f"  {k}: ******" for k in item.env)
         rows = {

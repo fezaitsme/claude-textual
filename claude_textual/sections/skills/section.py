@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import traceback
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from rich.rule import Rule
 from claude_textual.sections.skills.discovery import load_skills
 from claude_textual.sections.skills.model import Skill
 from claude_textual.shared import paths
-from claude_textual.shared.detail_widgets import KeyValueDetail, stack
+from claude_textual.shared.detail_widgets import KeyValueDetail, render_error_item, stack
 from claude_textual.shared.section import ErrorItem, Item
 
 
@@ -34,16 +33,7 @@ class SkillsSection:
 
     def render_detail(self, item: Item) -> RenderableType:
         if isinstance(item, ErrorItem):
-            tb = "".join(traceback.format_exception(item.error))
-            return stack(
-                KeyValueDetail(
-                    {
-                        "Error": type(item.error).__name__,
-                        "Path": str(item.source_path),
-                    }
-                ).render(),
-                tb,
-            )
+            return render_error_item(item)
         assert isinstance(item, Skill)
         header = KeyValueDetail(
             {

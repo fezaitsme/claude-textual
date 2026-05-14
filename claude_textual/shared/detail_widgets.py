@@ -1,15 +1,18 @@
 """Reusable detail-pane building blocks.
 
 `KeyValueDetail` is a `rich.table.Table`-backed renderable — sections compose it
-in `render_detail`. `MarkdownDetail` wraps Textual's `Markdown` widget for the
-body section.
+in `render_detail`. `render_error_item` produces the standard ErrorItem detail
+used by every section.
 """
 
 from __future__ import annotations
 
+import traceback
+
 from rich.console import Group, RenderableType
 from rich.table import Table
-from textual.widgets import Markdown
+
+from claude_textual.shared.section import ErrorItem
 
 
 class KeyValueDetail:
@@ -27,14 +30,17 @@ class KeyValueDetail:
         return table
 
 
-class MarkdownDetail(Markdown):
-    """Textual Markdown widget. Stores source text for inspection in tests."""
-
-    def __init__(self, markdown: str, **kwargs):
-        super().__init__(markdown, **kwargs)
-        self.markdown = markdown
-
-
 def stack(*renderables: RenderableType) -> RenderableType:
     """Vertical stacking helper for composing detail panes."""
     return Group(*renderables)
+
+
+def render_error_item(item: ErrorItem) -> RenderableType:
+    """Standard ErrorItem rendering — used by every section's render_detail."""
+    tb = "".join(traceback.format_exception(item.error))
+    return stack(
+        KeyValueDetail(
+            {"Error": type(item.error).__name__, "Path": str(item.source_path)}
+        ).render(),
+        tb,
+    )
