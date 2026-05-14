@@ -1,0 +1,15 @@
+[project]
+name = "claude-textual"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "textual[syntax]>=8.2.6",
+    "textual-dev>=1.8.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+]
