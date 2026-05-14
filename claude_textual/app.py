@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+from pathlib import Path
 from typing import Any
 
 from textual.app import App, ComposeResult
@@ -19,6 +22,7 @@ class ClaudeTextualApp(App):
         Binding("q", "quit", "quit"),
         Binding("l", "next_tab", "next tab", show=False),
         Binding("h", "prev_tab", "prev tab", show=False),
+        Binding("e", "edit_item", "edit"),
         Binding("1", "tab_by_hotkey('1')", show=False),
         Binding("2", "tab_by_hotkey('2')", show=False),
         Binding("3", "tab_by_hotkey('3')", show=False),
@@ -88,3 +92,33 @@ class ClaudeTextualApp(App):
             if s.hotkey == hotkey:
                 tabs.active = s.tab_id
                 return
+
+    def _run_editor(self, editor: str, target: Path) -> int:
+        """Suspend the TUI, run the editor, return its exit code.
+
+        Extracted so tests can mock the editor invocation without touching
+        Textual's suspend mechanics.
+        """
+        with self.suspend():
+            result = subprocess.run([editor, str(target)])
+        return result.returncode
+
+    async def action_edit_item(self) -> None:
+        pane = self._active_pane()
+        if pane is None:
+            return
+        item = pane.current_item
+        if item is None:
+            return
+        target = pane.section.edit_path(item)
+        if target is None:
+            self.notify("This item is not editable.", severity="information")
+            return
+        editor = os.environ.get("EDITOR") or os.environ.get("VISUAL")
+        if not editor:
+            self.notify("Set $EDITOR (or $VISUAL) to edit files.", severity="warning")
+            return
+        code = self._run_editor(editor, target)
+        if code != 0:
+            self.notify(f"$EDITOR exited with status {code}.", severity="warning")
+        await pane.reload()
