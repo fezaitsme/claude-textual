@@ -19,8 +19,8 @@ def test_registry_orders_by_hotkey():
     assert hotkeys == sorted(hotkeys)
 
 
-@pytest.mark.parametrize("section", registered_sections(), ids=lambda s: s.tab_id)
-def test_section_conforms_to_protocol(section: Section, fake_world: Path, monkeypatch):
+@pytest.mark.parametrize("tab_id", [s.tab_id for s in registered_sections()])
+def test_section_conforms_to_protocol(tab_id: str, fake_world: Path, monkeypatch):
     from claude_textual.shared import paths
 
     monkeypatch.setattr(paths, "user_claude_dir", lambda: fake_world / "home/.claude")
@@ -31,6 +31,8 @@ def test_section_conforms_to_protocol(section: Section, fake_world: Path, monkey
         lambda: fake_world / "home/.claude/plugins/installed_plugins.json",
     )
     monkeypatch.setattr(paths, "claude_json_path", lambda: fake_world / "home/.claude.json")
+
+    section = next(s for s in registered_sections() if s.tab_id == tab_id)
 
     assert isinstance(section.name, str) and section.name
     assert isinstance(section.tab_id, str) and section.tab_id

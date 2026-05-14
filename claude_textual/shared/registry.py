@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
-from functools import cache
 
 from claude_textual.shared.section import Section
 
 
-@cache
 def registered_sections() -> list[Section]:
     import claude_textual.sections as sections_pkg
 
