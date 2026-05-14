@@ -1,0 +1,48 @@
+"""SkillsSection — conforms to the Section protocol."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+from rich.console import RenderableType
+from rich.markdown import Markdown as RichMarkdown
+from rich.rule import Rule
+
+from claude_textual.sections.skills.discovery import load_skills
+from claude_textual.sections.skills.model import Skill
+from claude_textual.shared import paths
+from claude_textual.shared.detail_widgets import KeyValueDetail, render_error_item, stack
+from claude_textual.shared.section import ErrorItem, Item
+
+
+class SkillsSection:
+    name = "Skills"
+    tab_id = "skills"
+    hotkey = "1"
+
+    def discover(self) -> Sequence[Item]:
+        proj = paths.project_claude_dir(Path.cwd())
+        return list(
+            load_skills(
+                user_claude=paths.user_claude_dir(),
+                project_claude=proj,
+                installed_plugins_index=paths.installed_plugins_json(),
+            )
+        )
+
+    def render_detail(self, item: Item) -> RenderableType:
+        if isinstance(item, ErrorItem):
+            return render_error_item(item)
+        assert isinstance(item, Skill)
+        header = KeyValueDetail(
+            {
+                "description": item.description or "",
+                "scope": item.scope.name,
+                "path": str(item.source_path),
+            }
+        ).render()
+        return stack(header, Rule(), RichMarkdown(item.body))
+
+    def edit_path(self, item: Item) -> Path | None:
+        return item.source_path

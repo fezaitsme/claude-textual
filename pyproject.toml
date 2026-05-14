@@ -1,15 +1,56 @@
 [project]
 name = "claude-textual"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Textual TUI for inspecting Claude Code's local state"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "textual[syntax]>=8.2.6",
     "textual-dev>=1.8.0",
+    "pyyaml>=6.0",
+    "rich>=13",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.0.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+    "pyright>=1.1.380",
+    "poethepoet>=0.29",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pyright]
+include = ["claude_textual", "tests"]
+pythonVersion = "3.14"
+typeCheckingMode = "basic"
+reportMissingImports = true
+reportMissingTypeStubs = false
+venvPath = "."
+venv = ".venv"
+extraPaths = [".venv/lib/python3.14/site-packages"]
+
+[tool.poe.tasks]
+lint = "ruff check ."
+lint-fix = "ruff check --fix ."
+format = "ruff format ."
+typecheck = "pyright"
+check = ["lint", "format", "typecheck"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["claude_textual"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
