@@ -21,7 +21,7 @@ class McpsSection:
         return list(
             load_mcps(
                 claude_json=paths.claude_json_path(),
-                project_dir=Path.cwd(),
+                project_dir=paths.project_cwd(),
             )
         )
 

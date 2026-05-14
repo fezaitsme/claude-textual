@@ -23,7 +23,7 @@ class AgentsSection:
         return list(
             load_agents(
                 user_claude=paths.user_claude_dir(),
-                project_claude=paths.project_claude_dir(Path.cwd()),
+                project_claude=paths.project_claude_dir(paths.project_cwd()),
             )
         )
 

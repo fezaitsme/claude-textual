@@ -22,7 +22,7 @@ class SkillsSection:
     hotkey = "1"
 
     def discover(self) -> Sequence[Item]:
-        proj = paths.project_claude_dir(Path.cwd())
+        proj = paths.project_claude_dir(paths.project_cwd())
         return list(
             load_skills(
                 user_claude=paths.user_claude_dir(),

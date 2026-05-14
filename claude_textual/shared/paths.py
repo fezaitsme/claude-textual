@@ -37,3 +37,12 @@ def project_mcp_json(start: Path) -> Path | None:
     """Return <start>/.mcp.json if it exists, else None."""
     candidate = start / ".mcp.json"
     return candidate if candidate.is_file() else None
+
+
+def project_cwd() -> Path:
+    """Return the current working directory.
+
+    Indirected through this shim so tests can monkeypatch a single symbol
+    rather than relying on `chdir` to fake the project root.
+    """
+    return Path.cwd()
