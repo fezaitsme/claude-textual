@@ -23,6 +23,7 @@ class ClaudeTextualApp(App):
         Binding("l", "next_tab", "next tab", show=False),
         Binding("h", "prev_tab", "prev tab", show=False),
         Binding("e", "edit_item", "edit"),
+        Binding("r", "refresh", "refresh"),
         Binding("1", "tab_by_hotkey('1')", show=False),
         Binding("2", "tab_by_hotkey('2')", show=False),
         Binding("3", "tab_by_hotkey('3')", show=False),
@@ -121,4 +122,10 @@ class ClaudeTextualApp(App):
         code = self._run_editor(editor, target)
         if code != 0:
             self.notify(f"$EDITOR exited with status {code}.", severity="warning")
+        await pane.reload()
+
+    async def action_refresh(self) -> None:
+        pane = self._active_pane()
+        if pane is None:
+            return
         await pane.reload()
