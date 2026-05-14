@@ -153,24 +153,43 @@ class SectionPane(Widget):
         self._filter = event.value
         self.run_worker(self._refresh_list_widget(), exclusive=True)
 
+    def _detail_focused(self) -> VerticalScroll | None:
+        detail = self.query_one(".pane-detail", VerticalScroll)
+        return detail if self.app.focused is detail else None
+
     def action_cursor_down(self) -> None:
+        if (detail := self._detail_focused()) is not None:
+            detail.scroll_relative(y=1, animate=False)
+            return
         self.query_one(".pane-list", ListView).action_cursor_down()
 
     def action_cursor_up(self) -> None:
+        if (detail := self._detail_focused()) is not None:
+            detail.scroll_relative(y=-1, animate=False)
+            return
         self.query_one(".pane-list", ListView).action_cursor_up()
 
     def action_cursor_top(self) -> None:
+        if (detail := self._detail_focused()) is not None:
+            detail.scroll_home(animate=False)
+            return
         lv = self.query_one(".pane-list", ListView)
         if self._filtered_items():
             lv.index = 0
 
     def action_cursor_bottom(self) -> None:
+        if (detail := self._detail_focused()) is not None:
+            detail.scroll_end(animate=False)
+            return
         lv = self.query_one(".pane-list", ListView)
         items = self._filtered_items()
         if items:
             lv.index = len(items) - 1
 
     def action_cursor_half_page_down(self) -> None:
+        if (detail := self._detail_focused()) is not None:
+            detail.scroll_relative(y=max(1, self.size.height // 2), animate=False)
+            return
         lv = self.query_one(".pane-list", ListView)
         items = self._filtered_items()
         if lv.index is None or not items:
@@ -178,6 +197,9 @@ class SectionPane(Widget):
         lv.index = min(len(items) - 1, lv.index + max(1, self.size.height // 2))
 
     def action_cursor_half_page_up(self) -> None:
+        if (detail := self._detail_focused()) is not None:
+            detail.scroll_relative(y=-max(1, self.size.height // 2), animate=False)
+            return
         lv = self.query_one(".pane-list", ListView)
         items = self._filtered_items()
         if lv.index is None or not items:

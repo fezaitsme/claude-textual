@@ -76,13 +76,21 @@ class ClaudeTextualApp(App):
         if pane is not None:
             await pane.load()
 
+    def _switch_to_tab(self, tabs: TabbedContent, new_id: str) -> None:
+        # Clear focus before swapping panes. If a widget inside the current
+        # TabPane is focused, hiding that pane fires a TabPane.Focused for
+        # the old pane that TabbedContent uses to revert `active` back —
+        # which would silently undo this switch.
+        self.set_focus(None)
+        tabs.active = new_id
+
     def action_next_tab(self) -> None:
         tabs = self.query_one("#tabs", TabbedContent)
         ids = [s.tab_id for s in self._sections]
         if not ids:
             return
         idx = ids.index(tabs.active) if tabs.active in ids else 0
-        tabs.active = ids[(idx + 1) % len(ids)]
+        self._switch_to_tab(tabs, ids[(idx + 1) % len(ids)])
 
     def action_prev_tab(self) -> None:
         tabs = self.query_one("#tabs", TabbedContent)
@@ -90,13 +98,13 @@ class ClaudeTextualApp(App):
         if not ids:
             return
         idx = ids.index(tabs.active) if tabs.active in ids else 0
-        tabs.active = ids[(idx - 1) % len(ids)]
+        self._switch_to_tab(tabs, ids[(idx - 1) % len(ids)])
 
     def action_tab_by_hotkey(self, hotkey: str) -> None:
         tabs = self.query_one("#tabs", TabbedContent)
         for s in self._sections:
             if s.hotkey == hotkey:
-                tabs.active = s.tab_id
+                self._switch_to_tab(tabs, s.tab_id)
                 return
 
     def _run_editor(self, editor: str, target: Path) -> int:

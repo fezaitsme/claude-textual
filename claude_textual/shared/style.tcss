@@ -1,5 +1,6 @@
 SectionPane {
     layout: vertical;
+    height: 1fr;
 }
 
 SectionPane > .pane-body {
@@ -12,10 +13,18 @@ SectionPane .pane-list {
     border: solid $accent;
 }
 
+SectionPane .pane-list:focus {
+    border: solid $primary;
+}
+
 SectionPane .pane-detail {
     width: 1fr;
     border: solid $accent;
     padding: 0 1;
+}
+
+SectionPane .pane-detail:focus {
+    border: solid $primary;
 }
 
 Input.filter {
