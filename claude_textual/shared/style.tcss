@@ -1,0 +1,29 @@
+SectionPane {
+    layout: vertical;
+}
+
+SectionPane > .pane-body {
+    layout: horizontal;
+    height: 1fr;
+}
+
+SectionPane .pane-list {
+    width: 40;
+    border: solid $accent;
+}
+
+SectionPane .pane-detail {
+    width: 1fr;
+    border: solid $accent;
+    padding: 0 1;
+}
+
+Input.filter {
+    height: 1;
+    border: none;
+    padding: 0 1;
+}
+
+Input.filter.-hidden {
+    display: none;
+}
