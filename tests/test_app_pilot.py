@@ -266,3 +266,22 @@ async def test_help_modal_open_and_dismiss(fake_world_with_skill):
         await pilot.press("escape")
         await pilot.pause()
         assert not isinstance(app.screen, HelpModal)
+
+
+async def test_refresh_during_refresh_is_safe(fake_world_with_skill):
+    """Pressing `r` twice in quick succession must not raise; exclusive=True on
+    the discovery worker should cancel the first run cleanly."""
+    async with ClaudeTextualApp().run_test() as pilot:
+        app = cast(ClaudeTextualApp, pilot.app)
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        pane_before = app._active_pane()
+        assert pane_before is not None
+        before = pane_before.item_count
+        await pilot.press("r")
+        await pilot.press("r")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        pane_after = app._active_pane()
+        assert pane_after is not None
+        assert pane_after.item_count == before
