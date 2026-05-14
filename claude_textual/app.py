@@ -44,6 +44,7 @@ class ClaudeTextualApp(App):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._sections = registered_sections()
+        self._last_activated_tab: str | None = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -75,11 +76,15 @@ class ClaudeTextualApp(App):
         except NoMatches:
             return None
 
-    async def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+    async def on_tabbed_content_tab_activated(self, _event: TabbedContent.TabActivated) -> None:
         pane = self._active_pane()
-        if pane is not None:
-            await pane.load()
+        if pane is None:
+            return
+        await pane.load()
+        active = self.active_tab_id
+        if active != self._last_activated_tab:
             pane.query_one(".pane-list", ListView).focus()
+            self._last_activated_tab = active
 
     def _switch_to_tab(self, tabs: TabbedContent, new_id: str) -> None:
         # Clear focus before swapping panes. If a widget inside the current
