@@ -134,6 +134,8 @@ pythonVersion = "3.14"
 typeCheckingMode = "basic"
 reportMissingImports = true
 reportMissingTypeStubs = false
+venvPath = "."
+venv = ".venv"
 
 [tool.poe.tasks]
 lint = "ruff check ."
