@@ -1003,8 +1003,9 @@ def test_render_detail_for_error_item_shows_traceback():
     err = ErrorItem(source_path=Path("/x/SKILL.md"), error=ValueError("nope"))
     rendered = SECTION.render_detail(err)
     # Stringify via rich — should mention the error
-    from rich.console import Console
     import io
+
+    from rich.console import Console
 
     buf = io.StringIO()
     Console(file=buf, force_terminal=False, width=80).print(rendered)
@@ -1041,8 +1042,8 @@ Expected: import error for `SECTION`.
 from __future__ import annotations
 
 import traceback
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from rich.console import RenderableType
 
